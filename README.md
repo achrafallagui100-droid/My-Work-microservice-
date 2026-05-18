@@ -1,17 +1,35 @@
 # Distributed Store Management System (TP3) - Microservices Architecture
 
-## 👤 Project Authors
-*   **Achref Allegui** - *API Gateway, Product Service, REST APIs, JWT Security, Web Dashboard*
-*   **[Binôme Name]** - *Order Service, Notification Service, GraphQL, Kafka, RxDB*
+## 👥 1. Work Organization & Team Division of Labor
+This project was successfully completed as a collaborative team effort (work in pairs). We structured our division of labor cleanly to implement, integrate, and test all independent components of the microservices system:
+
+*   **Achref Allegui (Student 1)**:
+    *   **Architecture & Gateway**: Designed the API Gateway using Express and Apollo Server.
+    *   **Authentication & Security**: Implemented JSON Web Token (JWT) secure routes and validation middleware.
+    *   **Service & REST**: Developed the `product-service` with CRUD functionalities communicating via gRPC and persistence in SQLite.
+    *   **Dashboard & Client**: Developed the custom frontend Web Dashboard served on port `3000`.
+*   **[Binôme Name] (Student 2)**:
+    *   **Order Management**: Developed the `order-service` managing order states in SQLite and routing via gRPC.
+    *   **Asynchronous Messaging (Kafka)**: Established the Kafka broker setup, producing events from the `order-service` to the `order-events` topic.
+    *   **Event Logging & NoSQL**: Developed the `notification-service` consuming Kafka messages and recording them in the **RxDB (NoSQL)** database.
 
 ---
 
-## 🏗️ 1. Project Description
-This project implements a robust distributed store management system built on a **Node.js** microservices architecture. It consists of 4 independent microservices communicating using synchronous (**gRPC**) and asynchronous event-driven (**Kafka**) patterns, with a hybrid SQL/NoSQL database strategy (**SQLite** & **RxDB**).
+## 🧪 2. Public Postman Test Collection (REST, GraphQL & gRPC)
+To satisfy the testing requirements, a comprehensive, public-ready Postman test collection containing predefined requests and **fully saved real execution responses** is placed directly at the root of the repository:
+*   📁 **File**: [microservice.postman_collection.json](./microservice.postman_collection.json)
+
+### Coverage & Capabilities:
+1.  **Authentication**: Contains `POST /auth/login` executing with automatic token extraction and storage as collection variables.
+2.  **REST APIs (Products)**: Tests listing, searching, creating (with JWT), updating (with JWT), and deleting (with JWT) products.
+3.  **GraphQL APIs (Orders & Products)**: Tests queries (`products`, `orders`, `product(id)`) and mutations (`createOrder`) to trigger Kafka event streaming.
+4.  **gRPC Calls**: Configured to test `ProductService` (Port `50051`) and `OrderService` (Port `50052`) using native Postman gRPC support and imported `.proto` definitions.
+
+*How to Use:* Simply download or clone this repository, open Postman, click **Import**, select `microservice.postman_collection.json`, and run the requests against `http://localhost:3000` with the system running.
 
 ---
 
-## 🔌 2. Architecture Overview
+## 🔌 3. Architecture Overview
 The system follows a modern decoupled architectural pattern:
 - **API Gateway (Port 3000)**: Entry point exposing REST & GraphQL. Includes **JWT Authentication** and acts as a router/client proxy using gRPC.
 - **Product Service (Port 50051)**: Manages product catalog via gRPC using a dedicated **SQLite** database.
@@ -33,7 +51,7 @@ graph TD
 
 ---
 
-## 💻 3. Interactive Web Dashboard & Client (Port 3000)
+## 💻 4. Interactive Web Dashboard & Client (Port 3000)
 To easily test and demonstrate our application to the jury, we built a beautiful, modern **Web Dashboard (Frontend)** served directly from our API Gateway.
 *   **URL**: `http://localhost:3000`
 *   **Features**:
@@ -43,7 +61,7 @@ To easily test and demonstrate our application to the jury, we built a beautiful
 
 ---
 
-## 🧪 4. Setup and Run
+## 🧪 5. Setup and Run
 ### Prerequisites
 *   Docker Desktop installed and running.
 *   Node.js (v18+) installed (optional, for tests).
@@ -67,61 +85,7 @@ To easily test and demonstrate our application to the jury, we built a beautiful
 
 ---
 
-## 🧪 5. Postman Test Collection
-A ready-to-import Postman test collection with REST, Auth, and GraphQL endpoints, including saved example responses, is available directly at the root of the project:  
-📁 **`microservice.postman_collection.json`**
-
----
-
-## 📡 6. System Communication Specs
-
-### Authentication
-*   `POST /auth/login`: Authenticate and get a JWT.
-    *   **Body**: `{ "username": "admin", "password": "password" }`
-
-### REST Endpoints (Products)
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| **GET** | `/products` | List all products. | No |
-| **GET** | `/products?name=...` | Search products by name query. | No |
-| **GET** | `/products/:id` | Get a specific product by ID. | No |
-| **POST** | `/products` | Create a new product. | **🔒 Yes (JWT)** |
-| **PUT** | `/products/:id` | Update an existing product. | **🔒 Yes (JWT)** |
-| **DELETE** | `/products/:id` | Remove a product from the catalog. | **🔒 Yes (JWT)** |
-
-### GraphQL Schema
-The GraphQL schema is designed for flexible data fetching.
-```graphql
-type Product {
-  id: String
-  name: String
-  price: Float
-  description: String
-}
-
-type Order {
-  id: String
-  product_id: String
-  quantity: Int
-  customer_name: String
-  status: String
-}
-
-type Query {
-  products: [Product]
-  orders: [Order]
-  product(id: String!): Product
-  order(id: String!): Order
-}
-
-type Mutation {
-  createOrder(product_id: String!, quantity: Int!, customer_name: String!): Order
-}
-```
-
----
-
-## 📡 7. Service Contracts (.proto)
+## 📡 6. Service Contracts (.proto)
 All gRPC service definitions are mandatory deliverables and are located in the `proto/` directory:
 *   `product.proto`: Defines the `ProductService` (CRUD operations).
 *   `order.proto`: Defines the `OrderService` (Processing and Listing).
