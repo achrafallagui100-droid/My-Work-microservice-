@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MicroStore Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #1e1b4b, var(--bg-color));
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 900px;
+        }
+        h1, h2 { margin-top: 0; }
+        h1 { font-size: 2rem; font-weight: 800; background: -webkit-linear-gradient(#60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        input, button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.2);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+        }
+        input:focus { outline: none; border-color: var(--primary); }
+        button {
+            background: var(--primary);
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        button.danger { background: var(--danger); }
+        button.danger:hover { background: #dc2626; }
+        button.success { background: var(--success); }
+        
+        .hidden { display: none !important; }
+        
+        #login-view { max-width: 400px; margin: 0 auto; }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .card h3 { margin: 0 0 10px 0; font-size: 1.2rem; }
+        .card p { margin: 0 0 5px 0; color: var(--text-muted); }
+        .price-tag { color: #34d399; font-weight: 600; font-size: 1.1rem; }
+        
+        .actions { display: flex; gap: 10px; margin-top: 15px; }
+        .actions button { margin: 0; padding: 8px; font-size: 0.9rem; }
+        
+        /* Notifications */
+        #toast {
+            position: fixed; top: 20px; right: 20px;
+            padding: 15px 25px; border-radius: 8px;
+            color: white; font-weight: 600;
+            transform: translateX(150%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+        #toast.show { transform: translateX(0); }
+        #toast.error { background: var(--danger); }
+        #toast.success { background: var(--success); }
+
+        .form-group label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Message</div>
+
+    <!-- LOGIN VIEW -->
+    <div id="login-view" class="glass-panel">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <h1>MicroStore Engine</h1>
+            <p style="color: var(--text-muted)">Login to test your API Gateway</p>
+            <small style="color: var(--text-muted)">(Hint: admin / password)</small>
+        </div>
+        <input type="text" id="username" placeholder="Username" value="admin">
+        <input type="password" id="password" placeholder="Password" value="password">
+        <button onclick="login()">Access System</button>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboard-view" class="glass-panel hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <div>
+                <h1>Dashboard</h1>
+                <p style="margin:0; color:var(--text-muted);">Client Interface testing REST, gRPC & Kafka</p>
+            </div>
+            <button onclick="logout()" style="width: auto; background: rgba(255,255,255,0.1)">Logout</button>
+        </div>
+        
+        <div class="dashboard-grid">
+            <!-- Left Column: Products List -->
+            <div>
+                <h2>Products Catalog (REST)</h2>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="search-input" placeholder="Search products..." onkeyup="if(event.key==='Enter') searchProducts()">
+                    <button style="width:auto;" onclick="searchProducts()">Search</button>
+                    <button style="width:auto; background:rgba(255,255,255,0.1);" onclick="loadProducts()">Reset</button>
+                </div>
+                <div id="products-list" style="max-height: 500px; overflow-y: auto; padding-right: 10px;">
+                    <p>Loading products...</p>
+                </div>
+            </div>
+            
+            <!-- Right Column: Forms -->
+            <div>
+                <div class="card" style="background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.3);">
+                    <h2 id="form-title">Add New Product</h2>
+                    <input type="hidden" id="prod-id">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="prod-name" placeholder="e.g. Wireless Mouse">
+                    </div>
+                    <div class="form-group">
+                        <label>Price ($)</label>
+                        <input type="number" step="0.01" id="prod-price" placeholder="e.g. 29.99">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" id="prod-desc" placeholder="Product details...">
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button onclick="saveProduct()" id="btn-save">Create Product</button>
+                        <button onclick="resetForm()" style="background: rgba(255,255,255,0.1)" class="hidden" id="btn-cancel">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+        const API_URL = ''; // relative to same host
+        
+        // UI Navigation
+        if (token) showDashboard();
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `show ${type}`;
+            setTimeout(() => t.className = '', 3000);
+        }
+
+        function showDashboard() {
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            loadProducts();
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            token = null;
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+        }
+
+        // --- API CALLS ---
+        
+        async function login() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            try {
+                const res = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: u, password: p })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                    showToast('Logged in successfully!');
+                    showDashboard();
+                } else {
+                    showToast(data.message || 'Login failed', 'error');
+                }
+            } catch (e) { showToast('Server error', 'error'); }
+        }
+
+        async function api(endpoint, method = 'GET', body = null) {
+            if (!token) { logout(); throw new Error('Not logged in'); }
+            const opts = {
+                method,
+                headers: { 'Authorization': `Bearer ${token}` }
+            };
+            if (body) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(endpoint, opts);
+            if (res.status === 401) { logout(); throw new Error('Token expired'); }
+            return res.json();
+        }
+
+        async function loadProducts() {
+            try {
+                const products = await api('/products');
+                renderProducts(products || []);
+            } catch (e) { showToast('Failed to load products', 'error'); }
+        }
+
+        async function searchProducts() {
+            const q = document.getElementById('search-input').value;
+            if (!q) return loadProducts();
+            try {
+                const products = await api(`/products?name=${encodeURIComponent(q)}`);
+                renderProducts(products || []);
+            } catch (e) { showToast('Search failed', 'error'); }
+        }
+
+        function renderProducts(products) {
+            const list = document.getElementById('products-list');
+            if (products.length === 0) {
+                list.innerHTML = '<p style="color:var(--text-muted)">No products found.</p>';
+                return;
+            }
+            list.innerHTML = products.map(p => `
+                <div class="card">
+                    <h3>${p.name}</h3>
+                    <p>${p.description || 'No description'}</p>
+                    <div class="price-tag">$${p.price.toFixed(2)}</div>
+                    <div class="actions">
+                        <button onclick="editProduct('${p.id}', '${p.name.replace(/'/g,"\\'")}', ${p.price}, '${(p.description||'').replace(/'/g,"\\'")}')" style="background:rgba(255,255,255,0.2)">Edit</button>
+                        <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button>
+                        <button class="success" onclick="buyProduct('${p.id}')">Buy (Kafka Event)</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- FORM HANDLING ---
+
+        function editProduct(id, name, price, desc) {
+            document.getElementById('prod-id').value = id;
+            document.getElementById('prod-name').value = name;
+            document.getElementById('prod-price').value = price;
+            document.getElementById('prod-desc').value = desc;
+            
+            document.getElementById('form-title').innerText = 'Update Product';
+            document.getElementById('btn-save').innerText = 'Save Changes';
+            document.getElementById('btn-cancel').classList.remove('hidden');
+        }
+
+        function resetForm() {
+            document.getElementById('prod-id').value = '';
+            document.getElementById('prod-name').value = '';
+            document.getElementById('prod-price').value = '';
+            document.getElementById('prod-desc').value = '';
+            
+            document.getElementById('form-title').innerText = 'Add New Product';
+            document.getElementById('btn-save').innerText = 'Create Product';
+            document.getElementById('btn-cancel').classList.add('hidden');
+        }
+
+        async function saveProduct() {
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value;
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const desc = document.getElementById('prod-desc').value;
+
+            if (!name || isNaN(price)) return showToast('Name and price required', 'error');
+
+            try {
+                if (id) {
+                    await api(`/products/${id}`, 'PUT', { name, price, description: desc });
+                    showToast('Product updated!');
+                } else {
+                    await api('/products', 'POST', { name, price, description: desc });
+                    showToast('Product created!');
+                }
+                resetForm();
+                loadProducts();
+            } catch (e) { showToast('Error saving product', 'error'); }
+        }
+
+        async function deleteProduct(id) {
+            if (!confirm('Are you sure you want to delete this product?')) return;
+            try {
+                await api(`/products/${id}`, 'DELETE');
+                showToast('Product deleted!');
+                loadProducts();
+            } catch (e) { showToast('Error deleting product', 'error'); }
+        }
+
+        // --- GRAPHQL & KAFKA INTEGRATION ---
+        
+        async function buyProduct(id) {
+            // Use GraphQL to create an order, which triggers a Kafka event!
+            const query = `
+                mutation {
+                    createOrder(product_id: "${id}", quantity: 1, customer_name: "Web User") {
+                        id
+                        status
+                    }
+                }
+            `;
+            try {
+                const res = await fetch('/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+                const data = await res.json();
+                if (data.errors) throw new Error(data.errors[0].message);
+                showToast('🛒 Order placed! Kafka Event Sent!', 'success');
+            } catch (e) {
+                showToast('Error placing order', 'error');
+            }
+        }
+    </script>
+</body>
+</html>
