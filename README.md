@@ -1,17 +1,16 @@
 # Distributed Store Management System (TP3) - Microservices Architecture
 
 ## 👥 1. Work Organization & Team Division of Labor
-This project was successfully completed as a collaborative team effort (work in pairs). We structured our division of labor cleanly to implement, integrate, and test all independent components of the microservices system:
+This project is being completed as a collaborative team effort (work in pairs). Each partner documents and pushes their respective share of the codebase:
 
 *   **Achref Allegui (Student 1)**:
     *   **Architecture & Gateway**: Designed the API Gateway using Express and Apollo Server.
     *   **Authentication & Security**: Implemented JSON Web Token (JWT) secure routes and validation middleware.
     *   **Service & REST**: Developed the `product-service` with CRUD functionalities communicating via gRPC and persistence in SQLite.
     *   **Dashboard & Client**: Developed the custom frontend Web Dashboard served on port `3000`.
-*   **[Binôme Name] (Student 2)**:
-    *   **Order Management**: Developed the `order-service` managing order states in SQLite and routing via gRPC.
-    *   **Asynchronous Messaging (Kafka)**: Established the Kafka broker setup, producing events from the `order-service` to the `order-events` topic.
-    *   **Event Logging & NoSQL**: Developed the `notification-service` consuming Kafka messages and recording them in the **RxDB (NoSQL)** database.
+
+*   **[Partner Name - To be updated by Student 2] (Student 2)**:
+    *   *To be completed by my partner when they push their respective work (Order Service, Notification Service, Kafka broker setup, and RxDB persistence).*
 
 ---
 
